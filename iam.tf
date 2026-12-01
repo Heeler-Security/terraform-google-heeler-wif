@@ -40,6 +40,16 @@ resource "google_organization_iam_member" "organizationViewer" {
   depends_on = [terraform_data.target_organization]
 }
 
+# Optional: a GKE cluster reachable only through its DNS endpoint needs container.clusters.connect.
+resource "google_organization_iam_member" "gkeDnsEndpointViewer" {
+  count  = var.gke_dns_endpoint_access ? 1 : 0
+  org_id = local.target_org_id
+  role   = "roles/container.viewer"
+  member = "serviceAccount:${google_service_account.heeler_collector.email}"
+
+  depends_on = [terraform_data.target_organization]
+}
+
 # Allow Heeler's federated AWS principal to impersonate the collector service
 # account so it can mint access tokens for it. Entry into the pool is gated by the
 # provider's attribute_condition (a prefix match on assertion.arn), and this binding

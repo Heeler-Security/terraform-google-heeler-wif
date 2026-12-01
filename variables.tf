@@ -43,3 +43,9 @@ variable "heeler_aws_account_id" {
   description = "The Heeler AWS Account ID."
   type        = string
 }
+
+variable "gke_dns_endpoint_access" {
+  description = "Grant the collector roles/container.viewer at the organization, which adds container.clusters.connect. Set to true only for GKE clusters that Heeler can reach only through their DNS endpoint. Clusters reachable by IP collect without it."
+  type        = bool
+  default     = false
+}
