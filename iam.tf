@@ -40,6 +40,17 @@ resource "google_organization_iam_member" "organizationViewer" {
   depends_on = [terraform_data.target_organization]
 }
 
+# BigQuery dataset and table metadata (names, schemas, labels; no table data). securityReviewer lacks
+# bigquery.datasets.get, and without it BigQuery's dataset listing comes back empty rather than refused.
+resource "google_organization_iam_member" "bigqueryMetadataViewer" {
+  count  = var.bigquery_metadata_access ? 1 : 0
+  org_id = local.target_org_id
+  role   = "roles/bigquery.metadataViewer"
+  member = "serviceAccount:${google_service_account.heeler_collector.email}"
+
+  depends_on = [terraform_data.target_organization]
+}
+
 # Optional: a GKE cluster reachable only through its DNS endpoint needs container.clusters.connect.
 resource "google_organization_iam_member" "gkeDnsEndpointViewer" {
   count  = var.gke_dns_endpoint_access ? 1 : 0

@@ -90,6 +90,7 @@ If the module is used directly rather than through `module "heeler"`, omit the `
 | `create_project` | Create and manage `project_id`; leave false to use an existing project without managing it. | `bool` | `false` | no |
 | `project_name` | Display name for a project created by the module. | `string` | `"Heeler Security"` | no |
 | `billing_account` | Billing account required for a project created by the module. | `string` | `null` | no |
+| `bigquery_metadata_access` | Grant `roles/bigquery.metadataViewer` at the organization, so Heeler can inventory BigQuery datasets and tables (metadata only, no table data). `roles/iam.securityReviewer` lacks `bigquery.datasets.get`, without which BigQuery lists no datasets. Set to `false` if the organization does not use BigQuery. | `bool` | `true` | no |
 | `gke_dns_endpoint_access` | Grant `roles/container.viewer` at the organization (adds `container.clusters.connect`). Only needed for GKE clusters reachable only through their DNS endpoint. | `bool` | `false` | no |
 
 ## Outputs
