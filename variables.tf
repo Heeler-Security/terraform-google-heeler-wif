@@ -44,6 +44,13 @@ variable "heeler_aws_account_id" {
   type        = string
 }
 
+variable "bigquery_metadata_access" {
+  description = "Grant the collector roles/bigquery.metadataViewer at the organization, so Heeler can inventory BigQuery datasets and tables (metadata only, no table data). roles/iam.securityReviewer lacks bigquery.datasets.get, without which BigQuery lists no datasets. Set to false if the organization does not use BigQuery."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "gke_dns_endpoint_access" {
   description = "Grant the collector roles/container.viewer at the organization, which adds container.clusters.connect. Set to true only for GKE clusters that Heeler can reach only through their DNS endpoint. Clusters reachable by IP collect without it."
   type        = bool
