@@ -127,14 +127,7 @@ run "enabled_apis_are_configured_to_survive_destroy" {
   }
 
   assert {
-    condition = alltrue([
-      google_project_service.iam.disable_on_destroy == false,
-      google_project_service.iamcredentials.disable_on_destroy == false,
-      google_project_service.cloudresourcemanager.disable_on_destroy == false,
-      google_project_service.pubsub.disable_on_destroy == false,
-      google_project_service.sqladmin.disable_on_destroy == false,
-      google_project_service.sts.disable_on_destroy == false,
-    ])
+    condition     = alltrue([for api in google_project_service.this : api.disable_on_destroy == false])
     error_message = "Destroy must not disable APIs in the target project."
   }
 }

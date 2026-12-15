@@ -71,7 +71,7 @@ resource "google_iam_workload_identity_pool" "heeler-wif-pool" {
   description               = "Identity pool to allow access from Heeler Security"
   disabled                  = false
 
-  depends_on = [google_project_service.iam]
+  depends_on = [google_project_service.this["iam.googleapis.com"]]
 }
 
 resource "google_iam_workload_identity_pool_provider" "heeler-wif-provider" {

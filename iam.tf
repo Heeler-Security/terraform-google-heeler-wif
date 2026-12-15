@@ -4,7 +4,7 @@ resource "google_service_account" "heeler_collector" {
   description                  = "Service account used to collect inventory across GCP"
   create_ignore_already_exists = true
 
-  depends_on = [google_project_service.iam]
+  depends_on = [google_project_service.this["iam.googleapis.com"]]
 }
 
 # Grant IAM access to the new service account at the organization level to pull inventory

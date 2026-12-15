@@ -14,20 +14,8 @@ output "workload_identity_provider" {
 }
 
 output "enabled_apis" {
-  description = "Sorted baseline API set enabled by this module for WIF, preflight, and core inventory collection."
-  value = sort([
-    google_project_service.artifactregistry.service,
-    google_project_service.cloudresourcemanager.service,
-    google_project_service.compute.service,
-    google_project_service.container.service,
-    google_project_service.iam.service,
-    google_project_service.iamcredentials.service,
-    google_project_service.pubsub.service,
-    google_project_service.serviceusage.service,
-    google_project_service.sqladmin.service,
-    google_project_service.storage.service,
-    google_project_service.sts.service,
-  ])
+  description = "Sorted API set enabled by this module in the collector project."
+  value       = sort([for api in google_project_service.this : api.service])
 }
 
 # Assembled external_account credential JSON, equivalent to

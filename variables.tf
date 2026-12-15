@@ -56,3 +56,10 @@ variable "gke_dns_endpoint_access" {
   type        = bool
   default     = false
 }
+
+variable "disabled_apis" {
+  description = "Inventory APIs from the module's baseline not to enable, for example when an organization policy restricts which services a project can use. Heeler skips the matching service in every project. The APIs federation needs cannot be listed."
+  type        = set(string)
+  default     = []
+  nullable    = false
+}

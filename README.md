@@ -21,7 +21,7 @@ Existing-project mode reads the project to verify it exists and derives its orga
 ```hcl
 module "heeler" {
   source  = "Heeler-Security/heeler-wif/google"
-  version = "~> 2.0"
+  version = "~> 2.3"
 
   project_id            = "existing-heeler-project"
   heeler_aws_iam_role   = "arn:aws:iam::168777450829:role/heeler-gcp-wif"
@@ -38,7 +38,7 @@ Creation is opt-in and requires an explicit billing account:
 ```hcl
 module "heeler" {
   source  = "Heeler-Security/heeler-wif/google"
-  version = "~> 2.0"
+  version = "~> 2.3"
 
   project_id            = "new-heeler-project"
   org_id                = "123456789012"
@@ -92,13 +92,14 @@ If the module is used directly rather than through `module "heeler"`, omit the `
 | `billing_account` | Billing account required for a project created by the module. | `string` | `null` | no |
 | `bigquery_metadata_access` | Grant `roles/bigquery.metadataViewer` at the organization, so Heeler can inventory BigQuery datasets and tables (metadata only, no table data). `roles/iam.securityReviewer` lacks `bigquery.datasets.get`, without which BigQuery lists no datasets. Set to `false` if the organization does not use BigQuery. | `bool` | `true` | no |
 | `gke_dns_endpoint_access` | Grant `roles/container.viewer` at the organization (adds `container.clusters.connect`). Only needed for GKE clusters reachable only through their DNS endpoint. | `bool` | `false` | no |
+| `disabled_apis` | Inventory APIs from the [baseline](#enabled-api-baseline) not to enable, for example when an organization policy restricts which services a project can use. Heeler skips the matching service in every project. The federation APIs cannot be listed. | `set(string)` | `[]` | no |
 
 ## Outputs
 
 | Name | Description |
 |---|---|
 | `collector_service_account_email` | Heeler collector service-account email. |
-| `enabled_apis` | Sorted baseline API set enabled by the module. |
+| `enabled_apis` | Sorted API set enabled by the module in the collector project. |
 | `workload_identity_pool` | Full Workload Identity Pool resource name. |
 | `workload_identity_provider` | Full Workload Identity Provider resource name. |
 | `workload_identity_config` | External-account JSON to paste into Heeler. |
@@ -111,11 +112,49 @@ terraform output -raw workload_identity_config
 
 ## Enabled API baseline
 
-Project and organization connections use the same per-project baseline. Organization scope changes IAM grants and project discovery, not the APIs needed in each harvested project.
+The module enables every API Heeler calls in the collector project (`project_id`). Heeler calls Google APIs as the collector service account and sets no quota project, so Google checks each call against the collector project as well as the project that holds the resource. An API that is off in the collector project makes Heeler skip that service in every project, and the calls fail with `403 SERVICE_DISABLED` naming the collector project as the consumer. In each harvested project, Heeler reads only the services whose APIs that project already uses; the module does not change other projects.
 
-The module enables `artifactregistry.googleapis.com`, `cloudresourcemanager.googleapis.com`, `compute.googleapis.com`, `container.googleapis.com`, `iam.googleapis.com`, `iamcredentials.googleapis.com`, `pubsub.googleapis.com`, `serviceusage.googleapis.com`, `sqladmin.googleapis.com`, `storage.googleapis.com`, and `sts.googleapis.com`.
+Enabling an API grants no access: Heeler's reads still need the IAM roles the module grants. Several of these APIs can be enabled only in a project linked to a billing account.
 
-These services cover WIF, connection preflight, API visibility checks, and core inventory paths. Heeler can collect additional resource types when their service APIs are already enabled; the module does not enable every Google Cloud service. APIs remain enabled when the module is destroyed to avoid disrupting other workloads in the project.
+| API | Group | Heeler uses it for |
+| --- | --- | --- |
+| `cloudresourcemanager.googleapis.com` | Federation | Projects, folders and the organization; permission checks |
+| `iam.googleapis.com` | Federation | WIF pool and provider, service accounts, roles, deny policies |
+| `iamcredentials.googleapis.com` | Federation | Service account impersonation from the WIF token |
+| `serviceusage.googleapis.com` | Federation | Enabled-API inventory that decides which projects are harvested |
+| `sts.googleapis.com` | Federation | WIF token exchange |
+| `aiplatform.googleapis.com` | Inventory | Vertex AI endpoints and index endpoints |
+| `apigateway.googleapis.com` | Inventory | API Gateway APIs and gateways |
+| `apikeys.googleapis.com` | Inventory | API keys |
+| `artifactregistry.googleapis.com` | Inventory | Artifact Registry repositories and packages; image pulls for workload analysis |
+| `baremetalsolution.googleapis.com` | Inventory | Bare Metal Solution instances |
+| `bigquery.googleapis.com` | Inventory | BigQuery datasets and tables (metadata only) |
+| `certificatemanager.googleapis.com` | Inventory | Certificate Manager certificates, maps and map entries |
+| `cloudfunctions.googleapis.com` | Inventory | Cloud Functions and their IAM policies |
+| `cloudkms.googleapis.com` | Inventory | Cloud KMS key rings, keys and their IAM policies, used by the CBOM and cryptography findings |
+| `compute.googleapis.com` | Inventory | Compute Engine instances, disks, images, networks, firewalls and load balancing |
+| `container.googleapis.com` | Inventory | GKE clusters |
+| `dns.googleapis.com` | Inventory | Cloud DNS managed zones and policies |
+| `eventarc.googleapis.com` | Inventory | Eventarc triggers |
+| `firestore.googleapis.com` | Inventory | Firestore databases |
+| `logging.googleapis.com` | Inventory | Logging sinks, buckets and log-based metrics |
+| `memcache.googleapis.com` | Inventory | Memorystore for Memcached instances |
+| `monitoring.googleapis.com` | Inventory | Cloud Monitoring alert policies |
+| `notebooks.googleapis.com` | Inventory | Vertex AI Workbench instances |
+| `orgpolicy.googleapis.com` | Inventory | Organization policies, including each project's effective bucket public access prevention |
+| `osconfig.googleapis.com` | Inventory | OS Config vulnerability reports |
+| `pubsub.googleapis.com` | Inventory | Pub/Sub topics, subscriptions, schemas, snapshots and their IAM policies |
+| `redis.googleapis.com` | Inventory | Memorystore for Redis instances and clusters |
+| `run.googleapis.com` | Inventory | Cloud Run services, revisions and their IAM policies |
+| `secretmanager.googleapis.com` | Inventory | Secret Manager secrets (metadata only) |
+| `securitycenter.googleapis.com` | Inventory | Security Command Center settings |
+| `sqladmin.googleapis.com` | Inventory | Cloud SQL instances |
+| `storage.googleapis.com` | Inventory | Cloud Storage buckets and their IAM policies |
+| `vpcaccess.googleapis.com` | Inventory | Serverless VPC Access connectors |
+
+Project and organization connections use the same baseline. To leave out inventory APIs, for example when an organization policy restricts which services a project can use, list them in `disabled_apis`. The federation APIs cannot be left out.
+
+APIs remain enabled when the module is destroyed to avoid disrupting other workloads in the project.
 
 ## Upgrading Terraform or the provider
 
